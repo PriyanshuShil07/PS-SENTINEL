@@ -38,3 +38,26 @@ CREATE TABLE IF NOT EXISTS password_audits (
     pwned_count INTEGER NOT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS file_triages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    filename TEXT NOT NULL,
+    sha256 TEXT NOT NULL,
+    file_size INTEGER NOT NULL,
+    entropy REAL NOT NULL,
+    magic_type TEXT NOT NULL,
+    spoofed INTEGER NOT NULL,
+    risk_score INTEGER NOT NULL,
+    verdict TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+/* Privacy-preserving JWT audit log: stores NO raw token or payload claims */
+CREATE TABLE IF NOT EXISTS jwt_audits (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    alg TEXT NOT NULL,
+    risk_score INTEGER NOT NULL,
+    verdict TEXT NOT NULL,
+    issues_count INTEGER NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);

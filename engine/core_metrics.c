@@ -1,5 +1,6 @@
 #include <math.h>
 #include <ctype.h>
+#include <stddef.h>
 #include <string.h>
 
 static int min3(int a, int b, int c) {
@@ -28,25 +29,69 @@ static int levenshtein_dist(const char *s1, const char *s2) {
     return prev[len2];
 }
 
-/* Shannon entropy in bits per character */
-double calc_shannon_entropy(const char *str) {
-    if (!str) return 0.0;
-    size_t len = strlen(str);
-    if (len == 0) return 0.0;
+/* Shannon entropy for arbitrary binary buffers (0.0 - 8.0 bits/byte) */
+double calc_buffer_entropy(const unsigned char *buf, size_t len) {
+    if (!buf || len == 0) return 0.0;
 
-    int freq[256] = {0};
+    unsigned long freq[256] = {0};
     for (size_t i = 0; i < len; i++) {
-        freq[(unsigned char)str[i]]++;
+        freq[buf[i]]++;
     }
 
     double entropy = 0.0;
+    double dlen = (double)len;
     for (int i = 0; i < 256; i++) {
         if (freq[i] > 0) {
-            double p = (double)freq[i] / (double)len;
+            double p = (double)freq[i] / dlen;
             entropy -= p * (log(p) / log(2.0));
         }
     }
     return entropy;
+}
+
+/* Shannon entropy for C strings */
+double calc_shannon_entropy(const char *str) {
+    if (!str) return 0.0;
+    return calc_buffer_entropy((const unsigned char *)str, strlen(str));
+}
+
+/* Identify file type by magic bytes (binary header signature) */
+void detect_magic_type(const unsigned char *buf, size_t len, char *out_type, int out_size) {
+    if (!out_type || out_size <= 0) return;
+    const char *detected = "Unknown / Plain Text";
+
+    if (buf && len >= 4) {
+        if (buf[0] == 0x25 && buf[1] == 0x50 && buf[2] == 0x44 && buf[3] == 0x46) {
+            detected = "PDF";
+        } else if (buf[0] == 0x50 && buf[1] == 0x4B && (buf[2] == 0x03 || buf[2] == 0x05)) {
+            detected = "ZIP/Office";
+        } else if (buf[0] == 0x4D && buf[1] == 0x5A) {
+            detected = "PE/EXE";
+        } else if (buf[0] == 0x7F && buf[1] == 0x45 && buf[2] == 0x4C && buf[3] == 0x46) {
+            detected = "ELF";
+        } else if ((buf[0] == 0xCF && buf[1] == 0xFA && buf[2] == 0xED && buf[3] == 0xFE) ||
+                   (buf[0] == 0xFE && buf[1] == 0xED && buf[2] == 0xFA && buf[3] == 0xCF) ||
+                   (buf[0] == 0xCA && buf[1] == 0xFE && buf[2] == 0xBA && buf[3] == 0xBE)) {
+            detected = "Mach-O";
+        } else if (buf[0] == 0x89 && buf[1] == 0x50 && buf[2] == 0x4E && buf[3] == 0x47) {
+            detected = "PNG";
+        } else if (buf[0] == 0xFF && buf[1] == 0xD8 && buf[2] == 0xFF) {
+            detected = "JPEG";
+        } else if (buf[0] == 0x47 && buf[1] == 0x49 && buf[2] == 0x46 && buf[3] == 0x38) {
+            detected = "GIF";
+        } else if (buf[0] == 0x1F && buf[1] == 0x8B) {
+            detected = "GZIP";
+        } else if (buf[0] == 0x52 && buf[1] == 0x61 && buf[2] == 0x72 && buf[3] == 0x21) {
+            detected = "RAR";
+        } else if (len >= 16 && memcmp(buf, "SQLite format 3", 15) == 0) {
+            detected = "SQLite";
+        } else if (buf[0] == '#' && buf[1] == '!') {
+            detected = "Script";
+        }
+    }
+
+    strncpy(out_type, detected, (size_t)(out_size - 1));
+    out_type[out_size - 1] = '\0';
 }
 
 /* Detect brand typosquatting in hostname labels using Levenshtein edit distance */
@@ -69,7 +114,6 @@ int detect_brand_typosquat(const char *host, char *matched_brand, int buf_size) 
     }
     host_copy[hlen] = '\0';
 
-    /* Split hostname by '.' and inspect each label */
     char *p = host_copy;
     while (*p) {
         char label[64];
