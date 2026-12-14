@@ -1,4 +1,4 @@
-# PS-SENTINEL v2
+# PS-SENTINEL 
 
 Full-stack defensive cybersecurity and threat intelligence suite (**P·S Architecture**) combining a native **C** scoring engine, concurrent **Python/Flask** backend, supervised **scikit-learn** `RandomForest` classifier with explainability, **SQLite** telemetry & drift tracking, and an XSS-hardened **HTML/CSS/JS** SOC dashboard.
 
