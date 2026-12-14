@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PS-SENTINEL // Defensive Cyber Intelligence Suite</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="bg-grid"></div>
+
+    <header class="topbar">
+        <div class="brand">
+            <div class="logo-mark" id="ps-logo-mark" title="PS-SENTINEL Core"></div>
+            <div>
+                <h1>PS-SENTINEL</h1>
+                <span class="subtitle">DEFENSIVE CYBER INTELLIGENCE // P&middot;S ARCHITECTURE</span>
+            </div>
+        </div>
+        <div class="status-bar">
+            <span class="pill {{ 'pill-ok' if c_engine_active else 'pill-warn' }}">
+                C ENGINE: {{ 'NATIVE ACTIVE' if c_engine_active else 'PYTHON FALLBACK' }}
+            </span>
+            <span class="pill pill-info">SSRF GUARD: ON</span>
+            <span class="pill pill-ok">ZERO-RETENTION AUDIT</span>
+        </div>
+    </header>
+
+    <main class="container">
+        <nav class="tab-nav">
+            <button class="tab-btn active" data-tab="tab-overview">00 // Command Overview</button>
+            <button class="tab-btn" data-tab="tab-web">01 // Web Posture</button>
+            <button class="tab-btn" data-tab="tab-phish">02 // Phishing &amp; EML</button>
+            <button class="tab-btn" data-tab="tab-osint">03 // OSINT Intel</button>
+            <button class="tab-btn" data-tab="tab-pwd">04 // Breach &amp; Password</button>
+        </nav>
+
+        <section id="tab-overview" class="tab-panel active">
+            <div class="kpi-grid" id="overview-kpis"></div>
+
+            <div class="card">
+                <div class="section-header">
+                    <div>
+                        <h2>Live SQLite Audit Telemetry</h2>
+                        <p class="desc">Unified passive audit trail across all modules (password inputs are never logged).</p>
+                    </div>
+                    <div class="btn-group">
+                        <button type="button" id="btn-refresh-all" class="btn-secondary">Refresh</button>
+                        <button type="button" id="btn-export-json" class="btn-secondary">Export JSON</button>
+                        <button type="button" id="btn-clear-logs" class="btn-danger">Clear Logs</button>
+                    </div>
+                </div>
+                <div id="overview-feed" class="feed-grid"></div>
+            </div>
+        </section>
+
+        <section id="tab-web" class="tab-panel">
+            <div class="card">
+                <h2>Passive Web Security Posture Auditor</h2>
+                <p class="desc">Audits OWASP response headers, CSP directives, TLS cipher/certificate expiry, cookie flags, <code>robots.txt</code> exposure, and RFC 9116 <code>security.txt</code>.</p>
+                <form id="form-web" class="input-row">
+                    <input type="text" id="web-url" placeholder="https://example.com" required>
+                    <button type="submit" class="btn-primary">Run Posture Audit</button>
+                </form>
+                <div id="result-web" class="result-box hidden"></div>
+            </div>
+        </section>
+
+        <section id="tab-phish" class="tab-panel">
+            <div class="card">
+                <h2>Phishing URL &amp; Email (.EML) Forensic Detector</h2>
+                <p class="desc">Combines C Levenshtein brand typosquatting, Shannon entropy, <code>IsolationForest</code> ML anomaly scoring, URLhaus checks, and live SPF/DMARC/MX email verification.</p>
+
+                <div class="sub-toggle">
+                    <button type="button" class="sub-btn active" data-mode="url">URL Threat Analysis</button>
+                    <button type="button" class="sub-btn" data-mode="email">Email (.EML) Forensics</button>
+                </div>
+
+                <form id="form-phish-url" class="input-row">
+                    <input type="text" id="phish-url-input" placeholder="http://paypa1-secure-verify.xyz/login" required>
+                    <button type="submit" class="btn-primary">Analyze URL</button>
+                </form>
+
+                <form id="form-phish-eml" class="stack-form hidden">
+                    <div id="eml-dropzone" class="dropzone">
+                        <p><strong>Drag &amp; drop a .EML file here</strong> or click to browse</p>
+                        <span id="eml-filename" class="muted">Supports raw RFC 822 email files (.eml, .txt)</span>
+                        <input type="file" id="eml-file" accept=".eml,.txt" hidden>
+                    </div>
+                    <textarea id="phish-eml-input" rows="7" placeholder="From: Security Desk <alerts@example.com>&#10;Return-Path: <bounce@spoofed-domain.xyz>&#10;Subject: Urgent Account Verification Required&#10;&#10;Click here immediately: http://g00gle-verify-login.xyz/auth"></textarea>
+                    <button type="submit" class="btn-primary">Audit Email Headers, DNS &amp; Links</button>
+                </form>
+
+                <div id="result-phish" class="result-box hidden"></div>
+            </div>
+        </section>
+
+        <section id="tab-osint" class="tab-panel">
+            <div class="card">
+                <h2>Concurrent OSINT Attack-Surface Intelligence</h2>
+                <p class="desc">Parallel reconnaissance across RDAP domain age, <code>crt.sh</code> Certificate Transparency subdomains, DNS records, Shodan InternetDB ports/CVEs, and optional OTX/AbuseIPDB feeds.</p>
+                <form id="form-osint" class="input-row">
+                    <input type="text" id="osint-target" placeholder="github.com or 1.1.1.1" required>
+                    <label class="checkbox-pill">
+                        <input type="checkbox" id="osint-force"> Bypass 1h Cache
+                    </label>
+                    <button type="submit" class="btn-primary">Run OSINT Recon</button>
+                </form>
+                <div id="result-osint" class="result-box hidden"></div>
+            </div>
+        </section>
+
+        <section id="tab-pwd" class="tab-panel">
+            <div class="card">
+                <h2>k-Anonymity Breach &amp; Password Auditor</h2>
+                <p class="desc">Evaluates C bit-entropy, pattern penalties, and GPU crack time while checking Have I Been Pwned using only the first 5 hex characters of the local SHA-1 hash.</p>
+                <form id="form-pwd" class="input-row">
+                    <input type="password" id="pwd-input" placeholder="Enter password or passphrase to audit..." required>
+                    <button type="button" id="toggle-pwd" class="btn-secondary">Show</button>
+                    <button type="submit" class="btn-primary">Check Exposure</button>
+                </form>
+
+                <div class="generator-bar">
+                    <span class="muted">Need a breach-resistant credential?</span>
+                    <button type="button" id="btn-gen-pass" class="btn-secondary">Generate 4-Word CSPRNG Passphrase</button>
+                    <code id="gen-output" class="hidden"></code>
+                </div>
+
+                <div id="result-pwd" class="result-box hidden"></div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <span class="footer-brand">PS-SENTINEL</span>
+            <span class="footer-sep">//</span>
+            <span>Engineered by <strong>Priyanshu Shil</strong> &middot; <strong>P&middot;S</strong> Core</span>
+        </div>
+    </footer>
+
+    <div id="ps-toast" class="ps-toast hidden" aria-live="polite"></div>
+
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
